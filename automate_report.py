@@ -34,15 +34,58 @@ EUR_FMT = '#,##0.00 €'
 
 
 def parse_money(value) -> float:
-    if pd.isna(value):
+    """Parse a money value stored as a number or as text.
+
+    Handles both Anglo format ("€1,234.50") and European format
+    ("1.234,50 €", "1 234,50"), accounting negatives ("(1,234.50)")
+    and a trailing minus sign. A lone comma followed by exactly three
+    digits ("1,234") is read as a thousands separator, matching how
+    these exports have always been interpreted; a lone comma with any
+    other number of digits after it ("1234,50", "12,5") is a decimal
+    comma. Unparseable values return NaN so the caller can drop them.
+    """
+    if isinstance(value, bool) or pd.isna(value):
         return float("nan")
     if isinstance(value, (int, float)):
         return float(value)
-    cleaned = re.sub(r"[^0-9.\-]", "", str(value).replace(",", ""))
+
+    text = str(value).strip().replace("\u00a0", " ")
+    negative = False
+    if text.startswith("(") and text.endswith(")"):
+        negative = True
+        text = text[1:-1]
+    # Drop currency symbols/codes and grouping spaces, keep digits,
+    # separators and signs.
+    text = re.sub(r"[^0-9.,\-+]", "", text.replace(" ", ""))
+    if text.endswith("-"):
+        negative = True
+        text = text[:-1]
+    if text.startswith(("-", "+")):
+        negative = negative or text[0] == "-"
+        text = text[1:]
+    if not text or not any(ch.isdigit() for ch in text):
+        return float("nan")
+
+    if "," in text and "." in text:
+        # Whichever separator comes last is the decimal separator.
+        if text.rfind(",") > text.rfind("."):
+            text = text.replace(".", "").replace(",", ".")
+        else:
+            text = text.replace(",", "")
+    elif "," in text:
+        head, _, tail = text.rpartition(",")
+        if "," in head or len(tail) == 3:
+            text = text.replace(",", "")  # thousands separators
+        else:
+            text = text.replace(",", ".")  # decimal comma
+    elif text.count(".") > 1:
+        text = text.replace(".", "")  # thousands separators, no decimals
+
     try:
-        return float(cleaned)
+        amount = float(text)
     except ValueError:
         return float("nan")
+    return -amount if negative else amount
 
 
 def load_and_clean(input_dir: Path) -> tuple[pd.DataFrame, dict]:

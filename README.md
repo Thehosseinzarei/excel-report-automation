@@ -51,6 +51,16 @@ have the columns `order_id, date, region, product, sales_rep,
 quantity, unit_price, revenue`, or adapt `load_and_clean()` in
 `automate_report.py` to your schema.
 
+## Tests
+
+```bash
+python -m unittest discover -s tests
+```
+
+Covers `parse_money` (Anglo `€1,234.50` and European `1.234,50 €`
+formats, accounting negatives, unparseable values) and the
+de-duplication / row-dropping behaviour of `load_and_clean`.
+
 ## Tech
 
 Python 3 · pandas · openpyxl (styling + native Excel charts)
@@ -62,7 +72,7 @@ reporting specialist with 12+ years of financial-services data
 experience, now MSc Computer Science student at the University of
 Eastern Finland, Joensuu.
 [Portfolio](https://thehosseinzarei.github.io/) ·
-[LinkedIn](https://www.linkedin.com/in/hosseinzareikaryani/)
+[LinkedIn](https://www.linkedin.com/in/thehosseinzarei/)
 
 ## License
 
